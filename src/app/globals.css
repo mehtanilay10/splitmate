@@ -1,0 +1,215 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --radius: 0.625rem;
+    --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+
+    /* Dark surface palette: slate-charcoal sheet with warm paper ink */
+    --background: 220 9% 7%;
+    --foreground: 45 14% 92%;
+
+    --surface: 220 10% 9%;
+    --surface-raised: 220 10% 13%;
+
+    --card: 220 10% 10%;
+    --card-header: 220 10% 14%;
+    --card-foreground: 45 14% 92%;
+
+    --popover: 220 10% 11.5%;
+    --popover-foreground: 45 14% 92%;
+
+    --primary: 158 58% 46%;
+    --primary-foreground: 160 52% 7%;
+
+    --secondary: 220 9% 14%;
+    --secondary-foreground: 45 14% 90%;
+
+    --muted: 220 9% 14%;
+    --muted-foreground: 220 8% 62%;
+
+    --accent: 220 10% 16%;
+    --accent-foreground: 45 14% 92%;
+
+    --destructive: 0 68% 58%;
+    --destructive-foreground: 0 0% 98%;
+
+    --positive: 158 58% 46%;
+    --positive-foreground: 160 52% 7%;
+
+    --warning: 38 86% 56%;
+    --warning-foreground: 36 55% 8%;
+
+    --border: 220 9% 19%;
+    --input: 220 9% 25%;
+    --ring: 158 58% 46%;
+
+    --scrollbar-track: #141619;
+    --scrollbar-thumb: #363a42;
+  }
+
+  .light {
+    /* Light surface palette: warm paper sheet with charcoal ink */
+    --background: 45 24% 96%;
+    --foreground: 220 14% 11%;
+
+    --surface: 43 20% 93%;
+    --surface-raised: 42 16% 89%;
+
+    --card: 45 30% 99%;
+    --card-header: 43 22% 93%;
+    --card-foreground: 220 14% 11%;
+
+    --popover: 45 30% 99%;
+    --popover-foreground: 220 14% 11%;
+
+    --primary: 161 84% 25%;
+    --primary-foreground: 0 0% 99%;
+
+    --secondary: 43 18% 91%;
+    --secondary-foreground: 220 12% 15%;
+
+    --muted: 43 16% 91%;
+    --muted-foreground: 220 8% 42%;
+
+    --accent: 43 18% 89%;
+    --accent-foreground: 220 14% 12%;
+
+    --destructive: 0 72% 45%;
+    --destructive-foreground: 0 0% 99%;
+
+    --positive: 161 84% 25%;
+    --positive-foreground: 0 0% 99%;
+
+    --warning: 35 86% 40%;
+    --warning-foreground: 0 0% 99%;
+
+    --border: 40 12% 84%;
+    --input: 40 12% 72%;
+    --ring: 161 84% 25%;
+
+    --scrollbar-track: #edece6;
+    --scrollbar-thumb: #9ca0a8;
+  }
+
+  html {
+    background-color: hsl(var(--background));
+    color-scheme: dark;
+    scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+    scrollbar-width: thin;
+  }
+
+  html.light {
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    overflow-wrap: break-word;
+    -webkit-tap-highlight-color: transparent;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p,
+  li {
+    text-wrap: pretty;
+  }
+
+  :where(a, code) {
+    overflow-wrap: anywhere;
+  }
+
+  dialog:modal,
+  [role='dialog'] {
+    overscroll-behavior: contain;
+  }
+
+  dialog::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+  }
+
+  input[type='date']::-webkit-date-and-time-value {
+    text-align: left;
+  }
+
+  input[type='date']::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+    opacity: 0.85;
+  }
+
+  input[type='date']::-webkit-calendar-picker-indicator:hover {
+    opacity: 1;
+  }
+}
+
+@supports not (scrollbar-color: auto) {
+  .blade-scroll {
+    scrollbar-width: auto;
+  }
+  .blade-scroll::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  .blade-scroll::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 9999px;
+  }
+  .blade-scroll::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+}
+
+@layer utilities {
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+  .split-hairline {
+    border-color: hsl(var(--foreground) / 0.08);
+  }
+  .split-enter {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .split-enter {
+      animation: split-rise 420ms var(--ease-editorial) both;
+    }
+  }
+}
+
+@keyframes split-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

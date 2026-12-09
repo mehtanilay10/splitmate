@@ -1,0 +1,16 @@
+node_modules
+.next
+.yarn
+.husky
+out
+build
+coverage
+public/sw.js
+public/workbox-*.js
+public/fallback-*.js
+prisma/migrations
+yarn.lock
+.env
+.env.*
+*.tsbuildinfo
+next-env.d.ts

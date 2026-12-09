@@ -1,0 +1,2 @@
+export ESLINT_USE_FLAT_CONFIG=false
+yarn lint-staged --relative --max-arg-length 4000

@@ -1,0 +1,342 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// NextAuth.js Models
+model Account {
+  id                String  @id @default(cuid())
+  userId            String  @map("user_id")
+  type              String
+  provider          String
+  providerAccountId String  @map("provider_account_id")
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique @map("session_token")
+  userId       String   @map("user_id")
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String    @unique
+  emailVerified DateTime? @map("email_verified")
+  image         String?
+  upiId         String?   @map("upi_id")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  // Relations
+  accounts         Account[]
+  sessions         Session[]
+  groupMembers     GroupMember[]
+  expensesCreated  Expense[] @relation("ExpenseCreator")
+  expensesPaid     Expense[] @relation("ExpensePayer")
+  expenseShares    ExpenseParticipant[]
+  expenseComments  ExpenseComment[]
+  settlementsFrom  Settlement[] @relation("SettlementFrom")
+  settlementsTo    Settlement[] @relation("SettlementTo")
+  boundOfflineUsers OfflineUser[] @relation("UserBoundOffline")
+  inviteLinksCreated InviteLink[] @relation("InviteLinkCreator")
+  notifications    Notification[]
+  pushSubscriptions PushSubscription[]
+
+  @@map("users")
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@unique([identifier, token])
+  @@map("verificationtokens")
+}
+
+// SplitMate Core Models
+model Group {
+  id           String   @id @default(cuid())
+  name         String
+  description  String?
+  currency     String   @default("INR")
+  iconEmoji    String   @default("receipt") @map("icon_emoji")
+  iconColor    String   @default("#10b981") @map("icon_color")
+  inviteCode   String   @unique @default(cuid())
+  simplifyDebts Boolean  @default(true) @map("simplify_debts")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  members      GroupMember[]
+  inviteLinks  InviteLink[]
+  expenses     Expense[]
+  offlineUsers OfflineUser[]
+  settlements  Settlement[]
+
+  @@map("groups")
+}
+
+model InviteLink {
+  id          String    @id @default(cuid())
+  groupId     String    @map("group_id")
+  code        String    @unique @default(cuid())
+  createdById String?   @map("created_by_id")
+  expiresAt   DateTime? @map("expires_at")
+  revokedAt   DateTime? @map("revoked_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  // Relations
+  group     Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  createdBy User? @relation("InviteLinkCreator", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([groupId])
+  @@map("invite_links")
+}
+
+model GroupMember {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  groupId   String   @map("group_id")
+  role      MemberRole @default(MEMBER)
+  joinedAt  DateTime @default(now()) @map("joined_at")
+
+  // Relations
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, groupId])
+  @@index([groupId])
+  @@index([userId])
+  @@map("group_members")
+}
+
+model Expense {
+  id                  String   @id @default(cuid())
+  groupId             String   @map("group_id")
+  createdById         String   @map("created_by_id")
+  description         String
+  category            String   @default("General")
+  amount              Decimal  @db.Decimal(10, 2)
+  currency            String   @default("INR")
+  paidById            String?  @map("paid_by_id")
+  paidByOfflineUserId String?  @map("paid_by_offline_user_id")
+  date                DateTime @default(now())
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  createdBy         User                 @relation("ExpenseCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  paidBy            User?                @relation("ExpensePayer", fields: [paidById], references: [id], onDelete: Restrict)
+  paidByOfflineUser OfflineUser?         @relation("ExpensePaidByOffline", fields: [paidByOfflineUserId], references: [id], onDelete: Restrict)
+  group             Group                @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  participants      ExpenseParticipant[]
+  comments          ExpenseComment[]
+
+  @@index([groupId])
+  @@index([paidById])
+  @@index([paidByOfflineUserId])
+  @@index([date])
+  @@index([groupId, date])
+  @@map("expenses")
+}
+
+model ExpenseParticipant {
+  id            String    @id @default(cuid())
+  expenseId     String    @map("expense_id")
+  userId        String?   @map("user_id")
+  offlineUserId String?   @map("offline_user_id")
+  shareType     ShareType @map("share_type") @default(EQUAL)
+  shareValue    Float     @map("share_value") @default(1.0)
+  owedAmount    Decimal   @map("owed_amount") @db.Decimal(10, 2)
+
+  // Relations
+  expense     Expense      @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+  user        User?        @relation(fields: [userId], references: [id], onDelete: Restrict)
+  offlineUser OfflineUser? @relation(fields: [offlineUserId], references: [id], onDelete: Restrict)
+
+  @@unique([expenseId, userId])
+  @@unique([expenseId, offlineUserId])
+  @@index([expenseId])
+  @@index([userId])
+  @@index([offlineUserId])
+  @@map("expense_participants")
+}
+
+model OfflineUser {
+  id          String   @id @default(cuid())
+  groupId     String   @map("group_id")
+  name        String
+  boundUserId String?  @map("bound_user_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  boundUser User? @relation("UserBoundOffline", fields: [boundUserId], references: [id], onDelete: SetNull)
+  claims OfflineUserClaim[]
+  participants ExpenseParticipant[]
+  settlementsFrom Settlement[] @relation("SettlementFromOffline")
+  settlementsTo Settlement[] @relation("SettlementToOffline")
+  expensesPaidAsOffline Expense[] @relation("ExpensePaidByOffline")
+
+  @@unique([groupId, name])
+  @@index([groupId])
+  @@index([boundUserId])
+  @@map("offline_users")
+}
+
+model OfflineUserClaim {
+  id            String   @id @default(cuid())
+  offlineUserId String   @map("offline_user_id") @unique
+  claimCode     String   @unique
+  createdAt     DateTime @default(now()) @map("created_at")
+  expiresAt     DateTime? @map("expires_at")
+
+  // Relations
+  offlineUser OfflineUser @relation(fields: [offlineUserId], references: [id], onDelete: Cascade)
+
+  @@map("offline_user_claims")
+}
+
+model ExpenseComment {
+  id        String   @id @default(cuid())
+  expenseId String   @map("expense_id")
+  userId    String   @map("user_id")
+  content   String   @db.Text
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  expense Expense @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id])
+
+  @@index([expenseId])
+  @@map("expense_comments")
+}
+
+model Settlement {
+  id                String           @id @default(cuid())
+  groupId           String           @map("group_id")
+  fromUserId        String?          @map("from_user_id")
+  toUserId          String?          @map("to_user_id")
+  fromOfflineUserId String?          @map("from_offline_user_id")
+  toOfflineUserId   String?          @map("to_offline_user_id")
+  amount            Decimal          @db.Decimal(10, 2)
+  method            SettlementMethod @default(CASH)
+  note              String?          @db.Text
+  date              DateTime         @default(now())
+  createdAt         DateTime         @default(now()) @map("created_at")
+
+  // Relations
+  group           Group        @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  fromUser        User?        @relation("SettlementFrom", fields: [fromUserId], references: [id], onDelete: Restrict)
+  toUser          User?        @relation("SettlementTo", fields: [toUserId], references: [id], onDelete: Restrict)
+  fromOfflineUser OfflineUser? @relation("SettlementFromOffline", fields: [fromOfflineUserId], references: [id], onDelete: Restrict)
+  toOfflineUser   OfflineUser? @relation("SettlementToOffline", fields: [toOfflineUserId], references: [id], onDelete: Restrict)
+
+  @@index([groupId])
+  @@index([fromUserId])
+  @@index([toUserId])
+  @@index([fromOfflineUserId])
+  @@index([toOfflineUserId])
+  @@index([date])
+  @@map("settlements")
+}
+
+enum MemberRole {
+  OWNER
+  ADMIN
+  MEMBER
+}
+
+enum ShareType {
+  EQUAL
+  PERCENTAGE
+  EXACT
+  SHARES
+}
+
+enum SettlementMethod {
+  CASH
+  UPI
+  BANK
+  OTHER
+}
+
+enum NotificationType {
+  GROUP_INVITE_JOINED
+  EXPENSE_ADDED
+  EXPENSE_UPDATED
+  SETTLEMENT_RECORDED
+  SETTLEMENT_UPDATED
+  COMMENT_ADDED
+}
+
+model RateLimit {
+  key     String   @id
+  count   Int
+  resetAt DateTime @map("reset_at")
+
+  @@index([resetAt])
+  @@map("rate_limits")
+}
+
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("push_subscriptions")
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String           @map("user_id")
+  type      NotificationType
+  title     String
+  message   String           @db.Text
+  metadata  Json?
+  isRead    Boolean          @default(false) @map("is_read")
+  createdAt DateTime         @default(now()) @map("created_at")
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead])
+  @@index([userId, createdAt])
+  @@map("notifications")
+}
